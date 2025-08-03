@@ -1,0 +1,52 @@
+# Docker Compose Override for Medical Clinic Management
+# This file allows local customizations without affecting the main docker-compose.yml
+
+services:
+  laravel.test:
+    environment:
+      # Development-specific environment variables
+      XDEBUG_MODE: '${SAIL_XDEBUG_MODE:-debug}'
+      TELESCOPE_ENABLED: true
+    volumes:
+      # Additional volume mounts for development
+      - './.ai:/var/www/html/.ai'
+    
+  mysql:
+    environment:
+      # Custom MySQL configuration for medical data
+      MYSQL_DATABASE: '${DB_DATABASE:-clinic_management}'
+      MYSQL_ALLOW_EMPTY_PASSWORD: 1
+    volumes:
+      # Persist MySQL data
+      - 'sail-mysql:/var/lib/mysql'
+      # Custom MySQL configuration
+      - './docker/mysql/my.cnf:/etc/mysql/conf.d/custom.cnf'
+    command: 
+      - --default-authentication-plugin=mysql_native_password
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      
+  redis:
+    volumes:
+      # Persist Redis data
+      - 'sail-redis:/data'
+      
+  # Optional: Add MailHog for email testing
+  mailhog:
+    image: 'mailhog/mailhog:latest'
+    ports:
+      - '${FORWARD_MAILHOG_PORT:-1025}:1025'
+      - '${FORWARD_MAILHOG_DASHBOARD_PORT:-8025}:8025'
+    networks:
+      - sail
+
+volumes:
+  sail-mysql:
+    driver: local
+  sail-redis:
+    driver: local
+
+# Use the existing sail network
+networks:
+  sail:
+    external: true
