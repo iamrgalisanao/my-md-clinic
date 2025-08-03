@@ -61,6 +61,60 @@ In order to ensure that the Laravel community is welcoming to all, please review
 
 If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
 
+
+## Environment Setup & Configuration (Medical Clinic Management)
+
+This project is a HIPAA-compliant Laravel 11+ medical clinic management system. Follow these steps to set up your development and deployment environments:
+
+### 1. Prerequisites
+- PHP 8.4+
+- Composer
+- Docker (recommended: Laravel Sail)
+- MySQL 8.0+ (or SQLite for local testing)
+- Redis 7.0+
+
+### 2. Local Development
+- Copy `.env.example` to `.env` and fill in all required variables.
+- Generate an application key:
+  ```bash
+  php artisan key:generate
+  ```
+- Start Docker/Sail:
+  ```bash
+  ./vendor/bin/sail up -d
+  ```
+- Run database migrations:
+  ```bash
+  php artisan migrate
+  ```
+- Run tests and code quality checks:
+  ```bash
+  php artisan test
+  ./vendor/bin/phpstan analyse
+  ./vendor/bin/php-cs-fixer fix --dry-run
+  composer audit
+  ```
+
+### 3. Environment Variables
+See `.env.example` for all required variables, including:
+- Database (MySQL/SQLite)
+- Redis cache/session
+- Email (Mailhog for local, SMTP for production)
+- Laravel Telescope (development tool)
+- AWS S3 (optional)
+
+### 4. Deployment & Production
+- Set `APP_ENV=production` and `APP_DEBUG=false` in `.env`
+- Use secure credentials for database, Redis, and email
+- Enable HTTPS and secure cookies for HIPAA compliance
+- Review and configure environment-specific settings in `.env` and `config/`
+
+### 5. Additional Documentation
+- See `docs/stories/1.1.project-setup-development-environment.md` for full setup story and checklist
+- For staging/production templates, copy `.env.example` and adjust for your environment
+
+---
+
 ## License
 
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
