@@ -3,46 +3,39 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreUserRequest;
 use App\Models\User;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Auth\Events\Registered;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\View\View;
 
+/**
+ * Staff account creation. Admin-only (see routes/auth.php and StoreUserRequest).
+ */
 class RegisterController extends Controller
 {
-    public function showRegistrationForm()
+    public function showRegistrationForm(): View
     {
-        return view('auth.register');
+        return view('auth.register', ['roles' => User::STAFF_ROLES]);
     }
 
-    public function register(Request $request)
+    public function register(StoreUserRequest $request): RedirectResponse
     {
-        $validator = Validator::make($request->all(), [
-            'name' => 'required|string|max:255',
-            'email' => 'required|email|unique:users,email',
-            'password' => [
-                'required',
-                'string',
-                'min:8',
-                'regex:/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/'
-            ],
-            'role' => 'required|in:admin,doctor,nurse,receptionist',
+        $data = $request->validated();
+
+        $user = new User([
+            'name' => $data['name'],
+            'email' => $data['email'],
+            'password' => $data['password'],
         ]);
+        $user->role = $data['role'];
+        $user->save();
 
-        if ($validator->fails()) {
-            return back()->withErrors($validator)->withInput();
-        }
+        // Sends the email verification link (MustVerifyEmail).
+        event(new Registered($user));
 
-        $user = User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'password' => Hash::make($request->password),
-            'role' => $request->role,
-        ]);
-
-        Auth::login($user);
-        return redirect()->route('dashboard');
+        return redirect()
+            ->route('register.form')
+            ->with('status', __('User :email created. A verification email has been sent.', ['email' => $user->email]));
     }
 }

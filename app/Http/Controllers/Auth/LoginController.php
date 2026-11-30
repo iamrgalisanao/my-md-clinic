@@ -3,58 +3,67 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Services\LoginLockout;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Facades\DB;
-use Carbon\Carbon;
-use App\Models\User;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
 
 class LoginController extends Controller
 {
-    public function showLoginForm()
+    public function __construct(private readonly LoginLockout $lockout)
+    {
+    }
+
+    public function showLoginForm(): View
     {
         return view('auth.login');
     }
 
-    public function login(Request $request)
+    public function login(Request $request): RedirectResponse
     {
-        $validator = Validator::make($request->all(), [
-            'email' => 'required|email',
-            'password' => 'required|string',
+        $credentials = $request->validate([
+            'email' => ['required', 'email'],
+            'password' => ['required', 'string'],
         ]);
 
-        if ($validator->fails()) {
-            return back()->withErrors($validator)->withInput();
+        $this->ensureNotLocked($credentials['email']);
+
+        if (!Auth::attempt($credentials, $request->boolean('remember'))) {
+            $this->lockout->recordFailure($credentials['email'], $request);
+            $this->ensureNotLocked($credentials['email']);
+
+            throw ValidationException::withMessages([
+                'email' => __('auth.failed'),
+            ]);
         }
 
-        $user = User::where('email', $request->email)->first();
-        if ($user && $user->locked_until && Carbon::now()->lt($user->locked_until)) {
-            return back()->withErrors(['email' => 'Account is locked. Try again later.']);
-        }
+        $this->lockout->clear($credentials['email']);
+        $request->session()->regenerate();
 
-        if (Auth::attempt(['email' => $request->email, 'password' => $request->password], $request->has('remember'))) {
-            $user->failed_login_attempts = 0;
-            $user->locked_until = null;
-            $user->save();
-            return redirect()->route('dashboard');
-        } else {
-            if ($user) {
-                $user->failed_login_attempts++;
-                if ($user->failed_login_attempts >= 5) {
-                    $user->locked_until = Carbon::now()->addMinutes(15);
-                }
-                $user->save();
-            }
-            return back()->withErrors(['email' => 'Invalid credentials.']);
-        }
+        return redirect()->intended(route('dashboard'));
     }
 
-    public function logout(Request $request)
+    public function logout(Request $request): RedirectResponse
     {
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
-        return redirect('/');
+
+        return redirect()->route('login');
+    }
+
+    private function ensureNotLocked(string $email): void
+    {
+        $until = $this->lockout->lockedUntil($email);
+
+        if ($until !== null) {
+            throw ValidationException::withMessages([
+                'email' => __('Too many failed login attempts. Please try again in :minutes minutes.', [
+                    'minutes' => max(1, (int) ceil(now()->diffInSeconds($until) / 60)),
+                ]),
+            ]);
+        }
     }
 }
