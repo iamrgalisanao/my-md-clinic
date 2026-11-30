@@ -3,7 +3,7 @@
 @section('content')
 <div class="max-w-md mx-auto mt-10 p-6 bg-white rounded shadow">
     <h2 class="text-2xl font-bold mb-6">Login</h2>
-    <form method="POST" action="{{ route('login') }}">
+    <form method="POST" action="{{ route('login.attempt') }}">
         @csrf
         <div class="mb-4">
             <label for="email" class="block text-gray-700">Email</label>

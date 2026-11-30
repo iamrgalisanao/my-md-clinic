@@ -21,17 +21,20 @@
             @error('password')<span class="text-red-500 text-sm">{{ $message }}</span>@enderror
         </div>
         <div class="mb-4">
+            <label for="password_confirmation" class="block text-gray-700">Confirm Password</label>
+            <input type="password" name="password_confirmation" id="password_confirmation" class="w-full border rounded px-3 py-2" required>
+        </div>
+        <div class="mb-4">
             <label for="role" class="block text-gray-700">Role</label>
             <select name="role" id="role" class="w-full border rounded px-3 py-2" required>
                 <option value="">Select Role</option>
-                <option value="admin">Admin</option>
-                <option value="doctor">Doctor</option>
-                <option value="nurse">Nurse</option>
-                <option value="receptionist">Receptionist</option>
+                @foreach ($roles as $role)
+                    <option value="{{ $role }}" @selected(old('role') === $role)>{{ ucfirst($role) }}</option>
+                @endforeach
             </select>
             @error('role')<span class="text-red-500 text-sm">{{ $message }}</span>@enderror
         </div>
-        <button type="submit" class="w-full bg-blue-600 text-white py-2 rounded">Register</button>
+        <button type="submit" class="w-full bg-blue-600 text-white py-2 rounded">Create user</button>
     </form>
 </div>
 @endsection

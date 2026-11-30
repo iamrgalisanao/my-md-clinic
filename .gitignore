@@ -1,5 +1,5 @@
 /.phpunit.cache
-/node_modules
+node_modules/
 /public/build
 /public/hot
 /public/storage
@@ -11,6 +11,8 @@
 .env.production
 .phpactor.json
 .phpunit.result.cache
+.php-cs-fixer.cache
+/resources/react-ui/dist
 Homestead.json
 Homestead.yaml
 npm-debug.log
